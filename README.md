@@ -2,23 +2,31 @@
 
 > ## ★ 国内手机请用这个订阅地址（jsDelivr CDN，国内直连）
 > ```
-> https://cdn.jsdelivr.net/gh/lijianhuied/QuantumultX-Config@main/QuantumultX_CDNv2.conf
+> https://cdn.jsdelivr.net/gh/lijianhuied/QuantumultX-Config@main/QuantumultX_Final.conf
 > ```
 >
 > 备用（GitHub 原链，需手机已挂代理才能下载）：
 > ```
-> https://raw.githubusercontent.com/lijianhuied/QuantumultX-Config/main/QuantumultX_CDNv2.conf
+> https://raw.githubusercontent.com/lijianhuied/QuantumultX-Config/main/QuantumultX_Final.conf
 > ```
 
-## 为什么有两个版本
+## 为什么有多个版本
 
 | 文件 | 用途 |
 |---|---|
-| `QuantumultX.conf` | **原始版**（原样修复，规则源走 raw.githubusercontent.com） |
-| `QuantumultX_CDNv2.conf` | **国内直连版** ★ 推荐国内手机用 |
+| **`QuantumultX_Final.conf`** | **★ 最终版，推荐使用**（CDN 版 + 语法已修复） |
+| `QuantumultX_CDNv2.conf` | 早期 CDN 版，**[mitm] 段有重复 hostname，导入会报语法错误，不要用** |
+| `QuantumultX_CDN.conf` | 同上，有语法错误，不要用 |
+| `QuantumultX.conf` | 原始版（规则源走 raw.githubusercontent.com，需代理） |
 
-国内 4G/移动网络经常连不上 `raw.githubusercontent.com`，导配置时直接报「无法连接服务器」。
-更麻烦的是：**配置里的规则源如果也走 raw，即使配置下载成功了，里面的规则照样拉不下来**。
+⚠️ 早期版本存在 `[mitm]` 段 `hostname` 字段重复的问题，圈 X 会报
+「配置文件语法错误, duplicated field」。已在新文件名 `QuantumultX_Final.conf` 中修复。
+
+## 国内手机连不上 GitHub 的两个原因
+
+1. **订阅链接本身**在 raw.githubusercontent.com → 换 jsDelivr CDN
+2. **配置内的规则源**也在境外 → 即使配置下载成功，规则照样拉不下来 → 全部换 CDN
+
 CDN 版把配置内**所有**境外引用（规则源、task 脚本、resource_parser、图标）全部换成 jsDelivr，
 国内不挂代理也能完整加载。内容与原源逐个 MD5 校验一致。
 
