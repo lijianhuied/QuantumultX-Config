@@ -1,63 +1,61 @@
 # QuantumultX 自用优化配置
 
-> ## ★ 国内手机请用这个订阅地址（jsDelivr CDN，国内直连）
+> ## ★ 国内手机请用这个订阅地址（v2 · jsDelivr CDN · 国内直连）
 > ```
-> https://cdn.jsdelivr.net/gh/lijianhuied/QuantumultX-Config@main/QuantumultX_Final.conf
+> https://cdn.jsdelivr.net/gh/lijianhuied/QuantumultX-Config@main/QuantumultX_v2.conf
 > ```
 >
 > 备用（GitHub 原链，需手机已挂代理才能下载）：
 > ```
-> https://raw.githubusercontent.com/lijianhuied/QuantumultX-Config/main/QuantumultX_Final.conf
+> https://raw.githubusercontent.com/lijianhuied/QuantumultX-Config/main/QuantumultX_v2.conf
 > ```
 
-## 为什么有多个版本
+## 版本对照
 
 | 文件 | 用途 |
 |---|---|
-| **`QuantumultX_Final.conf`** | **★ 最终版，推荐使用**（CDN 版 + 语法已修复） |
-| `QuantumultX_CDNv2.conf` | 早期 CDN 版，**[mitm] 段有重复 hostname，导入会报语法错误，不要用** |
-| `QuantumultX_CDN.conf` | 同上，有语法错误，不要用 |
-| `QuantumultX.conf` | 原始版（规则源走 raw.githubusercontent.com，需代理） |
+| **`QuantumultX_v2.conf`** | **★ v2，强烈推荐**（修复抖音精选 + 国内主流全量直连，797 条规则） |
+| `QuantumultX_Final.conf` | v1（语法已修复，但抖音精选仍打不开） |
+| `QuantumultX_CDNv2.conf` / `QuantumultX_CDN.conf` | 早期版，**有语法错误，不要用** |
+| `QuantumultX.conf` | 原始版（规则源走 raw，需代理） |
 
-⚠️ 早期版本存在 `[mitm]` 段 `hostname` 字段重复的问题，圈 X 会报
-「配置文件语法错误, duplicated field」。已在新文件名 `QuantumultX_Final.conf` 中修复。
+## v2 解决了什么
 
-## 国内手机连不上 GitHub 的两个原因
+### 1. 抖音精选刷不出来
 
-1. **订阅链接本身**在 raw.githubusercontent.com → 换 jsDelivr CDN
-2. **配置内的规则源**也在境外 → 即使配置下载成功，规则照样拉不下来 → 全部换 CDN
+抖音精选（以及番茄、头条等字节系子产品）走的是字节的 **snssdk / zijie / ztdcdn** 体系，
+而 blackmatrix7 的 ChinaMax 里**这批域名缺失**（实测缺 34 个，包括 `snssdk.com`、`ztdcdn.com`、
+`byteintl.com`）——域名匹配不到 → 走代理 → 判定异地 → 精选流加载失败。
 
-CDN 版把配置内**所有**境外引用（规则源、task 脚本、resource_parser、图标）全部换成 jsDelivr，
-国内不挂代理也能完整加载。内容与原源逐个 MD5 校验一致。
+**解决方式**：新增 **17 条 regexp 规则**，一次性兜住整个字节系（含所有没被列举的冷门子域）：
 
-## 这个配置解决什么问题
+```
+regexp,.*\.(douyin|amemv|snssdk|zijie|ztdcdn|bytedance|byted|byteimg|...)\..*$, direct
+```
 
-修复**「开了代理之后，抖音等国内网站/APP 打不开」**。
+域名再怎么变都追得上，比逐条列举稳得多。同时补全了 **300+ 个字节系域名**。
 
-### 根因
+### 2. 国内主流网址全量直连
 
-原配置的国内直连分流用的是 `ASN.China.list`（按 ASN 运营商段分流），
-而抖音、淘宝、京东这些站点主要走的是 **CDN 域名**，ASN 规则匹配不到 →
-落到最后的 `final, 兜底分流` → 走代理出口 → 平台判定为异地 IP → 视频刷不出来、提示异地登录。
+v2 的 `[filter_local]` 共 **797 条规则**：
 
-### 做了哪些改动
+| 规则类型 | 数量 | 覆盖范围 |
+|---|---|---|
+| `regexp` | 17 | 字节/阿里/腾讯/百度/京东/美团/拼多多/哔哩/网易/快手/小红书/招聘/房产/教育/医疗/运营商/物流/视频等整族子域 |
+| `host-suffix` | 687 | 国内主流 App 与网站（含 300+ 字节系） |
+| `ip-cidr` | 88 | 国内 IP 段 |
 
-| 改动 | 说明 |
-|---|---|
-| 新增 **ChinaMax 国内直连全集** | blackmatrix7 的 12 万条国内域名直连规则，挂在 `[filter_remote]` 最前面，优先级最高 |
-| 新增 **国内主流 App 本地直连兜底** | 抖音/字节系/淘宝/天猫/支付宝/京东/QQ/微信/B站/快手/小红书/美团/拼多多/银行/12306/音乐平台等 50+ 域名，写在 `[filter_local]`，不依赖远程更新 |
-| **抖音系域名加入 `dns_exclusion_list`** | `douyin.com` / `byteimg.com` / `amemv.com` 等走国内 DNS 解析，避免被污染后拿到异常地址 |
-| **兜底分流 `direct` 提到第一位** | 原来默认是「自动选择」（走代理），现在未收录的国内冷门站默认直连，不会再被代理 |
-| **全部境外源换 jsDelivr CDN** | 国内手机不挂代理也能拉全配置与全部规则 |
-| **波点音乐去广告** | 屏蔽开屏与贴片广告请求 |
+⚠️ **ip-cidr 那 88 条很关键**：如果你没在圈 X「其他设置 → GeoLite2」里填过数据库来源，
+`geoip, cn, direct` 是**完全失效**的，这段 IP 规则能兜住。
 
-### 原有能力全部保留
+### 3. DNS 侧
 
-原配置 31 个远程规则源经检测**全部存活**，一个没删：规则修正、广告终结者、微信直连、苹果服务、国际媒体、哔哩哔哩、Spotify/油管/知乎/微博/高德/网易云/闲鱼净化、小红书去水印、百度网盘净化与倍速、微信解封 URL、BOXJS 等。
+`dns_exclusion_list` 扩充到 30+ 国内域名（抖音系、字节系、阿里腾讯、B站、小红书、拼多多…），
+全部走国内 DNS 解析，避免污染后拿到异常地址。
 
 ## 使用方法
 
-1. Quantumult X → **配置** → 右上角「下载」→ 粘贴上面的 **CDN 版**订阅链接
+1. Quantumult X → **配置** → 右上角「下载」→ 粘贴上面的 **v2 订阅链接**
 2. 节点订阅**请在软件内单独添加**，不要写进本文件（文件是公开的）
 3. 若某个 App 仍打不开，在 `[filter_local]` 补一行：
    ```
@@ -66,20 +64,26 @@ CDN 版把配置内**所有**境外引用（规则源、task 脚本、resource_p
 
 ## 常见问题
 
-**Q：点「下载」提示"无法连接服务器"？**
-A：说明你在用 GitHub 原链。改用上面的 **jsDelivr CDN 地址**，国内直连可用。
+**Q：导入时报"无法连接服务器"？**
+A：说明你在用 GitHub 原链。改用上面的 **jsDelivr CDN 地址**。
+
+**Q：导入报"配置文件语法错误, duplicated field"？**
+A：说明你在用旧版本（`QuantumultX_CDNv2.conf` / `QuantumultX_CDN.conf`）。
+改用 `QuantumultX_v2.conf`。
 
 **Q：抖音还是刷不出来？**
-A：① 确认圈 X 已切到本配置；② 检查 `分流匹配优化` 开关是否关闭；③ 若仍不行，把具体域名发出来加进 `[filter_local]`。
+A：① 确认圈 X 已切到 v2；② 关闭「分流匹配优化」开关；③ 若仍不行，
+把圈 X「日志」里该请求的域名发出来，我加进 `[filter_local]`。
 
 **Q：微信转圈 / 消息收不到？**
 A：已内置微信直连分流；若仍异常，关闭圈 X 的「兼容性增强」开关（会牺牲部分去广告效果）。
 
-**Q：为什么波点音乐没有 VIP 会员功能？**
-A：付费内容的鉴权由服务器动态下发，本地重写规则无法伪造，也不属于规避版权保护措施的范围。本配置提供的是**去广告**（屏蔽开屏与贴片）。
-
 **Q：图标显示不出来？**
 A：图标走 CDN 缓存，偶尔加载失败属正常，不影响功能。
+
+**Q：为什么波点音乐没有 VIP 会员功能？**
+A：付费内容的鉴权由服务器动态下发，本地重写规则无法伪造，也不属于规避版权保护措施的范围。
+本配置提供的是**去广告**（屏蔽开屏与贴片）。
 
 ## 来源与致谢
 
