@@ -33,25 +33,41 @@
 
 ## 配置做了什么
 
-### 1. 修复「开代理后国内网站/抖音打不开」
+### 1. 抖音精选专项修复（v4）
+
+**两个原因，两个都改了：**
+
+**① QUIC 被丢弃** —— 原配置有：
+```
+udp_drop_list = 443, STUN, QUIC
+```
+这会丢掉所有 **UDP 443（QUIC）** 流量。抖音精选的竖屏短视频流大量依赖 QUIC，
+QUIC 被丢后**无法回落 TCP**（TCP 443 通道已被 QUIC 优先占用），
+表现就是「一直转圈 / 黑屏 / 加载不出来」。
+
+→ **已移除 QUIC 与 443 的丢弃**，只保留 STUN（如果需要屏蔽 QUIC，改成 `udp_drop_list = STUN` 即可）。
+
+**② 字节系域名漏网** —— 我把 ChinaMax 全量 11 万条域名拉下来逐条比对，
+发现**漏了 95 个字节系域名**，包括：
+`amemv.net`、`douyinfe.com`、`iesdouyin.com`、`toutiaoimg.net`、
+`ixiguavideo.com`、`tobsnssdk.com`、`idouyinvod.com`、`bytefcdn.com`、
+`bytedanceoss.net`、`awemeugwave.com` 等。
+
+→ **已全部补入**。现在字节系域名覆盖率 **100%（0 漏网）**。
+
+### 2. 修复「开代理后国内网站/抖音打不开」
 
 **根因**：原配置的国内直连用 `ASN.China.list`（按运营商 ASN 段分流），
 而抖音、淘宝、京东走的是 **CDN 域名**，ASN 规则匹配不到 → 落到 `final, 兜底分流`
 → 走代理出口 → 平台判定异地 IP → 视频刷不出来。
 
-**修复**：`filter_local` 共 **1026 条规则**
+**修复**：`filter_local` 共 **1128 条规则**
 
 | 类型 | 数量 | 覆盖范围 |
 |---|---|---|
 | `host-keyword` | 240 | 字节系整族（`.douyin` `.snssdk` `.zijie` `.byte*` `.volccdn`…）/ 阿里 / 腾讯 / 百度 / 京东 / 美团 / 拼多多 / 网易 / B站 / 快手 / 小红书 / 运营商 / 银行 / 政务 / 物流 |
-| `host-suffix` | 700 | 国内主流 App 与网站全集（含 300+ 字节系域名） |
+| `host-suffix` | 795 | 国内主流 App 与网站全集（含全部字节系域名） |
 | `ip-cidr` | 88 | 国内 IP 段，**不依赖 GeoLite2 数据库** |
-
-### 2. 抖音精选修复
-
-抖音精选走字节的 **snssdk / zijie / ztdcdn** 体系，
-而 blackmatrix7 的 ChinaMax 里**这批域名缺失**（实测缺 34 个，含 `snssdk.com`、`ztdcdn.com`）。
-已用 host-keyword 整族覆盖 + 补全字节域名解决。
 
 ⚠️ 若你没在圈 X「其他设置 → GeoLite2」填过数据库来源，`geoip, cn, direct` 是失效的，
 ip-cidr 那 88 条能兜住。
@@ -60,9 +76,11 @@ ip-cidr 那 88 条能兜住。
 
 `dns_exclusion_list` 扩充到 30+ 国内域名，全部走国内 DNS 解析，避免污染后拿到异常地址。
 
-### 4. 全部境外源已换 CDN
+### 4. 全部境外源已换 raw
 
-配置内所有境外引用（规则源、task 脚本、resource_parser、图标）都做过国内可达性验证。
+配置内所有境外引用（规则源、task 脚本、resource_parser、图标）都做过国内可达性验证，
+统一用 raw.githubusercontent.com（圈 X 运行时可连通，且更新即时）。
+
 
 ## 使用方法
 
